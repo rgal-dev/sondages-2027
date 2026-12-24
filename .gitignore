@@ -1,0 +1,11 @@
+# Restent sur ce PC
+_site/
+rsconnect/
+deployer.R
+
+# Ancienne version (R et Shiny), gardée comme référence. Ne pas la publier :
+# sa tâche quotidienne (.github) remplacerait le site par l'ancienne page
+app.R
+page.R
+evolution.js
+.github/

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<!-- Tous les textes de la page. script.js y ajoute les chiffres (data-v), les tableaux et les graphiques. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sondages présidentielle 2027 : intentions de vote au premier tour</title>
+  <meta name="description" content="Sondages du premier tour de la présidentielle 2027, par institut : Marine Le Pen, Jean-Luc Mélenchon, David Lisnard, Raphaël Glucksmann, Édouard Philippe.">
+  <link rel="canonical" href="https://rgal-dev.github.io/sondages-2027/">
+  <!-- Google Search Console : collez sous cette ligne la balise de validation donnée par Google -->
+
+  <!-- Titre, texte et image affichés quand la page est partagée -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://rgal-dev.github.io/sondages-2027/">
+  <meta property="og:title" content="Sondages présidentielle 2027 : intentions de vote au premier tour">
+  <meta property="og:description" content="Sondages du premier tour de la présidentielle 2027, par institut : Marine Le Pen, Jean-Luc Mélenchon, David Lisnard, Raphaël Glucksmann, Édouard Philippe.">
+  <meta property="og:image" content="https://rgal-dev.github.io/sondages-2027/apercu.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="style.css">
+  <!-- script.js d'abord : les textes et les tableaux s'affichent sans attendre Plotly (1 Mo), qui trace les graphiques -->
+  <script src="script.js" defer></script>
+  <script src="lib/plotly-basic-2.25.2.min.js" defer></script>
+  <script src="lib/plotly-locale-fr-2.25.2.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Sondages présidentielle 2027 <small>Intentions de vote au premier tour, institut&nbsp;par&nbsp;institut</small></h1>
+
+  <noscript><p>Cette page a besoin de JavaScript pour lire et afficher les sondages.</p></noscript>
+  <p id="panne" hidden>Les sondages n'ont pas pu être chargés. Réessayez dans quelques minutes.</p>
+
+  <div role="tablist">
+    <button role="tab" aria-controls="ou" aria-selected="true">Où en est-on&nbsp;?</button>
+    <button role="tab" aria-controls="evolution" aria-selected="false" tabindex="-1">Évolution</button>
+    <button role="tab" aria-controls="bouge" aria-selected="false" tabindex="-1">Qui bouge<span class="large"> vraiment</span>&nbsp;?</button>
+    <button role="tab" aria-controls="methode" aria-selected="false" tabindex="-1">Méthode</button>
+  </div>
+
+  <section role="tabpanel" id="ou">
+    <p>
+      Dernier sondage de chaque institut, <span data-v="dates"></span>.<br class="large">
+      Le point est le score, le segment sa marge d'erreur à 95&nbsp;%. Survolez ou touchez un point pour lire sa valeur.
+    </p>
+    <div id="photo"></div>
+    <div class="notes">
+      <p>
+        <strong>Écart entre deux candidats</strong>
+        Au sein d'un même sondage, il est statistiquement significatif lorsque leurs segments ne se
+        chevauchent pas.
+      </p>
+      <p>
+        <strong>Période et périmètre</strong>
+        Seuls sont retenus les sondages des trois semaines précédant le plus récent, afin de comparer des
+        mesures prises dans un même contexte, et les candidats au-dessus de 5&nbsp;% en moyenne.
+      </p>
+      <table id="terrains"><caption>Fin de terrain et inscrits interrogés</caption></table>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="evolution" hidden>
+    <div class="choix">
+      <select id="candidat" aria-label="Candidat"></select>
+      <label><input type="checkbox" id="constante" checked> À hypothèse constante</label>
+      <fieldset id="instituts"><legend>Instituts (4 maximum)</legend></fieldset>
+    </div>
+    <div id="graphique"></div>
+    <div class="notes">
+      <p>
+        <strong>Lecture</strong>
+        Chaque point est un sondage, placé à la date de fin de terrain. La bande colorée est la marge
+        d'erreur à 95&nbsp;%. L'échelle verticale s'adapte au candidat choisi.
+      </p>
+      <p>
+        <strong>Hypothèse constante</strong>
+        Case cochée&nbsp;: seulement les <span data-v="sondages_retenus"></span> sondages sur
+        <span data-v="sondages"></span> qui testent à la fois Attal, Philippe, Retailleau et Lisnard.
+        Case décochée&nbsp;: la liste des candidats testés varie d'un sondage à l'autre, ce qui peut suffire à
+        déplacer un score.
+      </p>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="bouge" hidden>
+    <p>
+      Évolution en points entre le premier et le dernier sondage de chaque institut.<br class="large">
+      <strong>En gras</strong> : elle dépasse la marge d'erreur.
+      <span class="gris">En gris</span> : elle peut venir du hasard.
+    </p>
+    <div class="defile"><table id="mouvements"></table></div>
+    <div class="notes">
+      <p>
+        Seuls figurent les instituts qui ont au moins deux mois de recul. Un mouvement est solide
+        quand les instituts concordent.
+      </p>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="methode" hidden>
+    <div>
+      <details open>
+        <summary><h2>Données</h2></summary>
+        <div>
+          <p>
+            <strong>Quelle part des données est réellement utilisée&nbsp;?</strong> Le fichier de data.gouv.fr compte
+            <span data-v="lignes"></span> lignes, issues de <span data-v="sondages_fichier"></span> sondages depuis le
+            <span data-v="debut"></span>. Une ligne est le score d'un candidat au premier tour, ou
+            un duel de second tour.
+          </p>
+          <ul>
+            <li>
+              <strong><span data-v="lignes_tour1"></span> lignes</strong> (<span data-v="part_tour1"></span>&nbsp;%)
+              portent sur le premier tour. Les duels ne sont pas traités ici, et un même
+              échantillon publié dans deux notices n'est compté qu'une fois.
+            </li>
+            <li>
+              <strong><span data-v="lignes_retenues"></span> lignes</strong> (<span data-v="part_retenues"></span>&nbsp;%)
+              respectent l'hypothèse constante (rubrique suivante), soit
+              <span data-v="sondages_retenus"></span> sondages.
+            </li>
+            <li>
+              <strong><span data-v="lignes_photo"></span> lignes</strong> (<span data-v="part_photo"></span>&nbsp;%)
+              figurent dans «&nbsp;Où en est-on&nbsp;?&nbsp;»&nbsp;: le dernier sondage de
+              <span data-v="instituts_photo"></span> instituts, pour les candidats au-dessus de 5&nbsp;% en moyenne.
+            </li>
+            <li>
+              <strong><span data-v="lignes_mouvements"></span> lignes</strong> (<span data-v="part_mouvements"></span>&nbsp;%)
+              servent à «&nbsp;Qui bouge vraiment&nbsp;?&nbsp;»&nbsp;: le premier et le dernier
+              sondage de <span data-v="instituts_mouvements"></span> instituts.
+            </li>
+          </ul>
+          <p>
+            <strong>Ces données sont-elles agrégées&nbsp;?</strong> Non. Chaque point est un score publié par un institut, jamais
+            une moyenne&nbsp;: les méthodes diffèrent d'un institut à l'autre, et une moyenne masquerait ces
+            différences.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary><h2>Hypothèse</h2></summary>
+        <div>
+          <p>
+            <strong>De quoi s'agit-il&nbsp;?</strong> Une hypothèse est la liste de candidats soumise aux personnes interrogées.
+            Le score de chacun dépend de ses concurrents. Exemple
+            (<a href="https://www.commission-des-sondages.fr/files/notices/2026/decembre/10423-pres-iv-ifop-lci-10-decembre.pdf">Ifop, décembre 2026</a>),
+            auprès d'un même échantillon&nbsp;: Édouard Philippe obtient 7&nbsp;% face à Attal, Retailleau et Lisnard,
+            et 17&nbsp;% en «&nbsp;candidat unique de la droite et du centre&nbsp;».
+          </p>
+          <p>
+            <strong>Quel filtre est appliqué&nbsp;?</strong> Un sondage est retenu si sa liste comporte à la fois
+            Attal, Philippe, Retailleau et Lisnard&nbsp;: c'est le cas de <span data-v="sondages_retenus"></span> sondages sur
+            <span data-v="sondages"></span>.
+          </p>
+          <p><strong>Points forts</strong></p>
+          <ul>
+            <li>
+              Comparabilité&nbsp;: un écart entre deux sondages ne peut pas venir de la présence ou de l'absence de
+              l'un de ces quatre candidats.
+            </li>
+            <li>
+              Équilibre&nbsp;: exiger des listes strictement identiques ne laisserait, au mieux, que
+              <span data-v="listes_identiques"></span> sondages comparables entre eux.
+            </li>
+          </ul>
+          <p><strong>Points faibles</strong></p>
+          <ul>
+            <li>
+              Couverture partielle&nbsp;: <span data-v="sondages_ecartes"></span> sondages sont
+              écartés. Instituts sans aucun sondage retenu à ce jour&nbsp;:
+              <span data-v="instituts_ecartes"></span>.
+            </li>
+            <li>
+              Constance incomplète&nbsp;: en dehors de ces quatre noms, la liste varie encore
+              (<span data-v="listes_retenues"></span> listes différentes parmi les sondages retenus).
+            </li>
+            <li>
+              Configuration particulière&nbsp;: quatre candidatures simultanées de la droite et du centre se
+              partagent des voix, ce qui tend à abaisser le score de chacune. Ce choix n'est pas un pronostic
+              sur les candidatures définitives.
+            </li>
+            <li>
+              Une seule liste par sondage&nbsp;: le fichier source conserve celle qui compte le plus de candidats
+              suivis&nbsp;; les autres figurent dans les notices.
+            </li>
+          </ul>
+          <p>
+            <strong>Et si un candidat se retire&nbsp;?</strong> S'il est l'un des quatre, «&nbsp;Où en est-on&nbsp;?&nbsp;» et «&nbsp;Qui bouge
+            vraiment&nbsp;?&nbsp;» s'arrêteront au dernier sondage compatible, jusqu'à redéfinition de la règle.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary><h2>Marge d'erreur</h2></summary>
+        <div>
+          <p>
+            <strong>Que signifie-t-elle&nbsp;?</strong> Un sondage interroge un échantillon, non l'ensemble des électeurs&nbsp;: le
+            score obtenu est une estimation. Si le même sondage était répété 100 fois, l'intervalle de confiance
+            à 95&nbsp;% (le score, plus ou moins la marge) contiendrait la valeur réelle environ 95 fois.
+          </p>
+          <p>
+            <strong>Comment est-elle calculée&nbsp;?</strong> Marge = 1,96 × √(p × (100 − p) ÷ n), où p est le score en&nbsp;% et n le
+            nombre de suffrages exprimés. Le fichier n'indique que le nombre d'inscrits interrogés&nbsp;; n est donc
+            estimé à 68&nbsp;% de ce nombre, proche de la médiane relevée dans les notices (de 58
+            à 78&nbsp;%). Cette approximation modifie la marge d'environ 0,3 point au plus.
+          </p>
+          <p>
+            <strong>Quelles sont ses limites&nbsp;?</strong> Au sens strict, ce calcul ne vaut que pour un échantillon tiré au
+            hasard. Les instituts recourent à la méthode des quotas&nbsp;; l'usage est de considérer que la marge est
+            alors proche de celle d'un tirage au hasard. Elle ne couvre ni l'arrondi des scores, ni les effets
+            de la formulation des questions ou du redressement.
+          </p>
+          <p><strong>Comment comparer deux scores&nbsp;?</strong></p>
+          <ul>
+            <li>
+              Entre deux sondages d'un même institut&nbsp;: la marge de l'écart vaut √(m₁² + m₂²), où m₁ et m₂ sont
+              les deux marges. Même sans évolution réelle, environ un écart sur vingt dépasserait cette marge
+              par le seul hasard.
+            </li>
+            <li>
+              Entre deux instituts&nbsp;: l'écart peut aussi venir de leurs méthodes (questionnaire, redressement) ou
+              de la liste testée. Il ne mesure donc pas une évolution.
+            </li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      Source&nbsp;: données compilées par J'le savais à partir des notices déposées à la Commission des
+      sondages, disponibles sur
+      <a href="https://www.data.gouv.fr/datasets/sondages-de-la-presidentielle-2027-intentions-de-vote-au-premier-tour-et-duels-de-second-tour">data.gouv.fr</a>
+      (CC BY). Par défaut, la comparaison s'effectue à hypothèse constante, entre sondages testant à la
+      fois Attal, Philippe, Retailleau et Lisnard. Les marges d'erreur et les écarts sont calculés pour
+      cette page.
+    </p>
+    <!-- Affiché seulement si le journal des visites est activé (COMPTEUR, dans script.js) -->
+    <p id="compteur" hidden>
+      Les visites de cette page sont comptées, sans cookie, par
+      <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. <a id="exclusion" href="#">Ne pas compter mes visites</a>.
+    </p>
+  </footer>
+</main>
+</body>
+</html>
