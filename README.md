@@ -73,7 +73,7 @@ Le nombre de voix pour A dans l'échantillon, $`n\hat p`$, suit une **loi binomi
 ```math
 \mathbb{E}(\hat p) = p
 \qquad\qquad
-\operatorname{Var}(\hat p) = \frac{p\,(1-p)}{n}
+\mathrm{Var}(\hat p) = \frac{p\,(1-p)}{n}
 ```
 
 - La première dit que le sondage vise juste en moyenne : il est **sans biais**.
@@ -88,7 +88,7 @@ Deux remarques complètent le modèle.
 **Les scores des candidats sont liés.** Les réponses se répartissent entre tous les candidats : c'est une **loi multinomiale**. Une voix pour A n'est pas une voix pour B. Quand le hasard tire le score de l'un vers le haut, il tire celui des autres vers le bas :
 
 ```math
-\operatorname{Cov}(\hat p_A, \hat p_B) = -\,\frac{p_A\,p_B}{n}
+\mathrm{Cov}(\hat p_A, \hat p_B) = -\,\frac{p_A\,p_B}{n}
 ```
 
 Ce signe moins servira dans la partie 4.
@@ -199,7 +199,7 @@ Un score seul intéresse peu. On veut savoir qui est devant, qui progresse, quel
 Un même candidat est mesuré par deux sondages : à deux dates, ou par deux instituts. Les deux échantillons sont indépendants, donc les variances s'ajoutent :
 
 ```math
-\operatorname{Var}(\hat p_2 - \hat p_1) = \operatorname{Var}(\hat p_1) + \operatorname{Var}(\hat p_2)
+\mathrm{Var}(\hat p_2 - \hat p_1) = \mathrm{Var}(\hat p_1) + \mathrm{Var}(\hat p_2)
 ```
 
 La marge de l'écart s'en déduit :
@@ -220,7 +220,7 @@ Ce second cas est un piège classique. Deux fourchettes ne se séparent que lors
 Ici, les deux scores viennent des mêmes personnes, et ils sont liés : c'est le signe moins de la partie 2. La variance d'un écart est la somme des deux variances, moins deux fois la covariance. Comme la covariance est négative, elle s'ajoute :
 
 ```math
-\operatorname{Var}(\hat p_A - \hat p_B) = \frac{p_A + p_B - (p_A - p_B)^2}{n}
+\mathrm{Var}(\hat p_A - \hat p_B) = \frac{p_A + p_B - (p_A - p_B)^2}{n}
 ```
 
 La marge de l'écart en est élargie :
@@ -318,7 +318,7 @@ L'erreur d'un sondage se décompose en deux parts :
 
 ```math
 \underbrace{\mathbb{E}\big[(\hat p - p)^2\big]}_{\text{erreur totale}}
-= \underbrace{\operatorname{Var}(\hat p)}_{\text{hasard}}
+= \underbrace{\mathrm{Var}(\hat p)}_{\text{hasard}}
 + \underbrace{\big(\mathbb{E}(\hat p) - p\big)^2}_{\text{biais}}
 ```
 
