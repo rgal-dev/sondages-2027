@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<!-- Tous les textes de la page. script.js y ajoute les chiffres (data-v), les tableaux et les graphiques. -->
+<!-- Tous les textes de la page. script.js y ajoute les chiffres (data-v), les tableaux, les graphiques
+     et, dans le premier onglet, les puces et la phrase de l'institut mis en avant. -->
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -39,24 +40,104 @@
   </div>
 
   <section role="tabpanel" id="ou">
-    <p>
-      Dernier sondage de chaque institut, <span data-v="dates"></span>.<br class="large">
-      Le point est le score, le segment sa marge d'erreur à 95&nbsp;%. Survolez ou touchez un point pour lire sa valeur.
-    </p>
-    <div id="photo"></div>
+    <p>Dernier sondage de chaque institut, <span data-v="dates"></span>.</p>
+    <fieldset class="puces" id="avant"><legend>Du sondage le plus récent au plus ancien</legend></fieldset>
+    <div class="repere">
+      <svg class="cle" viewBox="0 0 282 86" role="img"
+           aria-label="Clé de lecture : le point est le score publié. Le trait épais contient le score réel une fois sur deux, le trait fin 19 fois sur 20.">
+        <text x="141" y="11" text-anchor="middle">score publié</text>
+        <path class="fin" d="M1 27h280"/>
+        <path class="epais" d="M93 27h96"/>
+        <path class="point" transform="translate(141 27)"/>
+        <path class="mesure" d="M93 37v5h96v-5M1 60v5h280v-5"/>
+        <text x="141" y="56" text-anchor="middle">une fois sur deux</text>
+        <text x="141" y="80" text-anchor="middle">19 fois sur 20</text>
+      </svg>
+      <p class="phrase" id="invite">
+        Touchez une puce ou un point pour mettre un institut en avant&nbsp;: ses scores s'écrivent, et ceux des
+        autres instituts passent en gris, sauf s'ils s'écartent des siens au-delà de la marge d'erreur.
+      </p>
+      <!-- Écrite par script.js quand un institut est mis en avant : ce que son sondage permet d'affirmer.
+           Sur un écran large, elle remplace l'invitation ; sinon, elle s'affiche sous le graphique. -->
+      <p class="phrase" id="phrase" aria-live="polite"></p>
+      <div id="photo"></div>
+    </div>
+
+    <div class="lecture">
+      <h2>Lire un trait, pas à pas</h2>
+      <p>
+        Exemple&nbsp;: <span data-v="ex_candidat"></span> dans le sondage <span data-v="ex_institut"></span> du
+        <span data-v="ex_date"></span>.
+      </p>
+      <div class="notes">
+        <p>
+          <svg class="cle" viewBox="0 0 240 44" aria-hidden="true">
+            <path class="point" transform="translate(120 14)"/>
+            <text x="120" y="40" text-anchor="middle"><tspan data-v="ex_score"></tspan>&nbsp;%</text>
+          </svg>
+          <strong>1. Le point</strong>
+          C'est le score publié par l'institut&nbsp;: ici, <span data-v="ex_score"></span>&nbsp;%. Mais ce sondage a
+          interrogé <span data-v="ex_echantillon"></span> personnes, pas tous les électeurs. Avec d'autres
+          personnes, interrogées le même jour, il aurait donné un score un peu différent.
+        </p>
+        <p>
+          <svg class="cle" viewBox="0 0 240 44" aria-hidden="true">
+            <path class="fin" d="M24 14h192"/>
+            <path class="point" transform="translate(120 14)"/>
+            <path class="mesure" d="M24 21v6M216 21v6"/>
+            <text x="24" y="40" text-anchor="middle"><tspan data-v="ex_bas95"></tspan>&nbsp;%</text>
+            <text x="216" y="40" text-anchor="middle"><tspan data-v="ex_haut95"></tspan>&nbsp;%</text>
+          </svg>
+          <strong>2. Le trait fin</strong>
+          Il montre jusqu'où ce hasard peut jouer. 19 fois sur 20, il contient le score réel, celui que l'on
+          obtiendrait en interrogeant tous les électeurs. Ici, il va de <span data-v="ex_bas95"></span> à
+          <span data-v="ex_haut95"></span>&nbsp;%.
+        </p>
+        <p>
+          <svg class="cle" viewBox="0 0 240 44" aria-hidden="true">
+            <path class="fin" d="M24 14h192"/>
+            <path class="epais" d="M87 14h66"/>
+            <path class="point" transform="translate(120 14)"/>
+            <path class="mesure" d="M87 21v6M153 21v6"/>
+            <text x="87" y="40" text-anchor="middle"><tspan data-v="ex_bas50"></tspan>&nbsp;%</text>
+            <text x="153" y="40" text-anchor="middle"><tspan data-v="ex_haut50"></tspan>&nbsp;%</text>
+          </svg>
+          <strong>3. Le trait épais</strong>
+          C'est le cœur du trait fin, environ trois fois plus court. Le score réel est plus souvent près du
+          point qu'aux extrémités&nbsp;: le trait épais le contient une fois sur deux. Une fois sur deux, comme
+          à pile ou face&nbsp;: le score réel a autant de chances d'être en dehors du trait épais que dedans.
+          Ici, il va de <span data-v="ex_bas50"></span> à <span data-v="ex_haut50"></span>&nbsp;%.
+        </p>
+      </div>
+      <p class="gris">
+        À retenir&nbsp;: le trait fin est presque sûr, mais large. Le trait épais est plus précis, mais une fois
+        sur deux le score réel est ailleurs. Tous deux ne comptent que le hasard de l'échantillon&nbsp;: ce sont
+        des minimums, car la méthode de l'institut et la date du sondage jouent aussi.
+      </p>
+    </div>
+
     <div class="notes">
       <p>
         <strong>Écart entre deux candidats</strong>
-        Au sein d'un même sondage, il est statistiquement significatif lorsque leurs segments ne se
-        chevauchent pas.
+        Deux traits qui se chevauchent ne suffisent pas à conclure&nbsp;: l'écart entre deux candidats a sa
+        propre marge. Mettez un institut en avant pour lire les places que son sondage permet d'attribuer.
+      </p>
+      <p>
+        <strong>Écart entre deux instituts</strong>
+        Il peut venir du hasard, de la méthode ou de la date&nbsp;: il y a <span data-v="jours_photo"></span>
+        d'écart entre le sondage le plus ancien et le plus récent.
       </p>
       <p>
         <strong>Période et périmètre</strong>
         Seuls sont retenus les sondages des trois semaines précédant le plus récent, afin de comparer des
         mesures prises dans un même contexte, et les candidats au-dessus de 5&nbsp;% en moyenne.
       </p>
-      <table id="terrains"><caption>Fin de terrain et inscrits interrogés</caption></table>
     </div>
+
+    <details id="tableau">
+      <summary><h2>Tableau des valeurs</h2></summary>
+      <div class="defile"><table class="releve" id="valeurs"></table></div>
+    </details>
   </section>
 
   <section role="tabpanel" id="evolution" hidden>
@@ -88,7 +169,7 @@
       <strong>En gras</strong> : elle dépasse la marge d'erreur.
       <span class="gris">En gris</span> : elle peut venir du hasard.
     </p>
-    <div class="defile"><table id="mouvements"></table></div>
+    <div class="defile"><table class="releve" id="mouvements"></table></div>
     <div class="notes">
       <p>
         Seuls figurent les instituts qui ont au moins deux mois de recul. Un mouvement est solide
@@ -207,6 +288,15 @@
             à 78&nbsp;%). Cette approximation modifie la marge d'environ 0,3 point au plus.
           </p>
           <p>
+            <strong>Pourquoi deux traits dans «&nbsp;Où en est-on&nbsp;?&nbsp;»&nbsp;?</strong> Le trait fin couvre le score, plus ou
+            moins la marge&nbsp;: c'est l'intervalle à 95&nbsp;%, celui qui contient la valeur réelle 19 fois sur 20.
+            Le trait épais couvre le score, plus ou moins un tiers de cette marge (0,34 fois)&nbsp;: c'est
+            l'intervalle à 50&nbsp;%, qui la contient une fois sur deux. Le calcul est le même, seul le niveau de
+            confiance change (0,67 écart-type au lieu de 1,96). Les fourchettes sont écrites au demi-point près,
+            comme la plupart des scores publiés, ou au dixième quand elles font moins d'un point de part et
+            d'autre du score.
+          </p>
+          <p>
             <strong>Quelles sont ses limites&nbsp;?</strong> Au sens strict, ce calcul ne vaut que pour un échantillon tiré au
             hasard. Les instituts recourent à la méthode des quotas&nbsp;; l'usage est de considérer que la marge est
             alors proche de celle d'un tirage au hasard. Elle ne couvre ni l'arrondi des scores, ni les effets
@@ -220,10 +310,20 @@
               par le seul hasard.
             </li>
             <li>
-              Entre deux instituts&nbsp;: l'écart peut aussi venir de leurs méthodes (questionnaire, redressement) ou
-              de la liste testée. Il ne mesure donc pas une évolution.
+              Entre deux instituts&nbsp;: la marge de l'écart se calcule de la même façon. Quand un institut est mis
+              en avant dans «&nbsp;Où en est-on&nbsp;?&nbsp;», le score d'un autre institut reste en couleur si son
+              écart avec le sien dépasse cette marge. Un tel écart peut venir du hasard, mais aussi des méthodes
+              (questionnaire, redressement), de la liste testée ou de la date&nbsp;: il ne mesure donc pas une
+              évolution.
             </li>
           </ul>
+          <p>
+            <strong>Comment sont établies les places d'un sondage&nbsp;?</strong> Quand un institut est mis en avant, la page
+            indique les places que son sondage permet d'attribuer. Elle refait ce sondage 4&nbsp;000 fois par
+            simulation, auprès du même nombre de personnes&nbsp;: les scores y varient ensemble, puisqu'une voix
+            pour un candidat n'est pas pour un autre. Pour chaque candidat, elle retient les places occupées
+            19 fois sur 20. Ces places valent pour ce sondage seul&nbsp;: ce n'est pas un pronostic.
+          </p>
         </div>
       </details>
     </div>

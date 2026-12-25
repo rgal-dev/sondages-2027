@@ -24,6 +24,7 @@ main { max-width: 900px; margin: auto; padding: 72px 24px 64px; }
 h1, h2 { margin: 0; font-family: Georgia, serif; font-weight: 400; }
 h1 { font-size: min(2.25rem, 6.7vw); line-height: 1.2; text-wrap: balance; }
 h1 small { display: block; margin-top: 10px; font: 1rem/1.5 "Open Sans", system-ui, sans-serif; color: var(--gris); text-wrap: wrap; }
+h2 { font-size: 1.25rem; }
 p, ul { margin: 0 0 16px; }
 a { color: inherit; text-underline-offset: 3px; }
 strong { font-weight: 600; }
@@ -52,15 +53,56 @@ strong { font-weight: 600; }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 24px 36px; margin-top: 40px; }
 .notes p { margin: 0; font-size: .875rem; color: var(--gris); }
 .notes strong { display: block; color: var(--encre); }
-caption { font-size: .875rem; font-weight: 600; text-align: left; color: var(--encre); }
-#terrains { justify-self: start; border-spacing: 0; font-size: .8125rem; line-height: 1.375rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--gris); }
-#terrains td { padding: 0 14px 0 0; }
-#terrains td:last-child { padding: 0; text-align: right; }
 footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--filet); font-size: .875rem; color: var(--gris); }
 
 /* Graphiques ; la hauteur du premier est ajustée au nombre de sondages, la couleur du second est celle de son message */
-#photo { height: 600px; }
+#photo { height: 576px; }
 #graphique { height: 420px; margin-top: 12px; color: var(--gris); }
+
+/* Instituts à choisir : des puces dans « Où en est-on ? », des cases à cocher dans Évolution. La marque de
+   l'institut y tient lieu de légende. */
+fieldset { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 6px; padding: 0; font-size: .8125rem; color: var(--gris); }
+fieldset label { display: flex; align-items: center; gap: 7px; font-size: .875rem; color: var(--gris); cursor: pointer; }
+fieldset label:hover, fieldset label:has(:checked) { color: var(--encre); }
+fieldset label:has(:disabled) { opacity: .4; cursor: default; }
+fieldset input { position: absolute; opacity: 0; }
+fieldset input:focus-visible + svg { outline: 2px solid var(--encre); outline-offset: 2px; }
+fieldset svg { flex: none; width: 14px; height: 14px; }
+
+/* Où en est-on ? : la puce choisie est soulignée ; à côté de la clé de lecture d'un trait, la phrase de
+   l'institut mis en avant */
+.puces span { padding-bottom: 1px; border-bottom: 1px solid transparent; }
+.puces label:has(:checked) span { border-color: var(--encre); }
+.puces label:has(:focus-visible) { outline: 2px solid var(--encre); outline-offset: 3px; }
+.puces input:focus-visible + svg { outline: 0; }
+.puces small { margin-left: -2px; font-variant-numeric: tabular-nums; }
+/* le graphique ne doit pas bouger sous le doigt quand un institut est mis en avant : sa phrase s'affiche sous
+   le graphique, et l'invitation reste au-dessus */
+.repere { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 44px; margin-top: 24px; } /* minmax(0, …) : le graphique doit pouvoir rétrécir avec la page */
+.phrase { margin: 0; font-size: .9375rem; }
+.phrase:empty { display: none; }
+#phrase { order: 1; }
+/* sur un écran large, la phrase remplace l'invitation à droite de la clé, à une place haute de cinq lignes */
+@media (min-width: 948px) {
+  .repere { grid-template-columns: 282px minmax(0, 1fr); align-items: start; }
+  .phrase { grid-area: 1 / 2; min-height: 8em; }
+  .avant #invite { display: none; }
+  #photo { grid-column: 1 / -1; }
+}
+
+/* Dessins qui expliquent un trait, dans la couleur de l'institut pris en exemple */
+.cle { display: block; width: 100%; max-width: 282px; font-size: 12px; fill: var(--gris); }
+.cle path { stroke: var(--exemple, var(--gris)); }
+.cle .fin { stroke-width: 1.5; }
+.cle .epais { stroke-width: 6; opacity: .45; }
+.cle .point { fill: var(--exemple, var(--gris)); stroke: #fff; }
+.cle .mesure { fill: none; stroke: var(--gris); }
+.lecture { margin-top: 56px; }
+.lecture > p { margin: 6px 0 0; }
+.lecture .notes { margin-top: 24px; }
+.lecture .cle { max-width: 240px; margin-bottom: 8px; }
+.lecture .notes + p { margin-top: 24px; font-size: .875rem; }
 
 /* Évolution : réglages */
 .choix { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px 24px; }
@@ -82,46 +124,47 @@ select {
 option { font: 1rem "Open Sans", system-ui, sans-serif; }
 .choix label { font-size: .875rem; cursor: pointer; }
 #constante { width: 1rem; height: 1rem; margin: 0 6px 0 0; vertical-align: -2px; accent-color: var(--encre); }
-fieldset { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; border: 0; }
-legend { margin-bottom: 6px; padding: 0; font-size: .8125rem; color: var(--gris); }
-fieldset label { display: flex; align-items: center; gap: 7px; color: var(--gris); }
-fieldset label:hover, fieldset label:has(:checked) { color: var(--encre); }
-fieldset label:has(:disabled) { opacity: .4; cursor: default; }
-fieldset input { position: absolute; opacity: 0; }
-fieldset input:focus-visible + svg { outline: 2px solid var(--encre); outline-offset: 2px; }
-fieldset svg { width: 14px; height: 14px; }
-fieldset input:not(:checked) + svg .marque, fieldset input:checked + svg .plus { display: none; }
+/* un « + » remplace la marque d'un institut tant que sa case n'est pas cochée */
+#instituts input:not(:checked) + svg .marque, #instituts input:checked + svg .plus { display: none; }
 
-/* Qui bouge vraiment ? */
+/* Tableaux de chiffres, une colonne par institut : « Qui bouge vraiment ? » et les valeurs de « Où en est-on ? » */
 small { font-size: .8125rem; font-weight: 400; color: var(--gris); }
 td small { margin-left: 6px; }
 i { visibility: hidden; } /* décimale absente, réservée pour l'alignement */
 .defile { overflow-x: auto; }
-#mouvements { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-#mouvements :is(th, td) { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--filet); text-align: right; vertical-align: baseline; white-space: nowrap; }
-#mouvements thead th { font-weight: 600; vertical-align: bottom; border-color: var(--encre); }
-#mouvements thead small { display: block; }
-#mouvements th:first-child { position: sticky; left: 0; padding-left: 0; background: #fff; font-weight: 400; text-align: left; }
-#mouvements td { color: var(--gris); }
-#mouvements strong { font-weight: 700; color: var(--encre); }
-/* au-delà de quatre instituts, la marge passe sous l'évolution pour que tout tienne en largeur */
-#mouvements:has(th:nth-child(6)) :is(th, td) { padding-left: 10px; white-space: normal; vertical-align: top; }
-#mouvements:has(th:nth-child(6)) th:first-child { padding-left: 0; }
-#mouvements:has(th:nth-child(6)) thead th { font-size: .875rem; vertical-align: bottom; }
-#mouvements:has(th:nth-child(6)) td small { display: block; margin: 0; white-space: nowrap; }
+.releve { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.releve :is(th, td) { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--filet); text-align: right; vertical-align: baseline; white-space: nowrap; }
+.releve thead th { font-weight: 600; vertical-align: bottom; border-color: var(--encre); }
+.releve thead small { display: block; }
+.releve th:first-child { position: sticky; left: 0; padding-left: 0; background: #fff; font-weight: 400; text-align: left; }
+.releve td { color: var(--gris); }
+.releve strong { font-weight: 700; color: var(--encre); }
+.releve svg { width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
+.soude { white-space: nowrap; } /* la marque d'un institut et le premier mot de son nom */
+/* au-delà de quatre instituts, la précision passe sous le chiffre pour que tout tienne en largeur */
+.releve:has(th:nth-child(6)) :is(th, td) { padding-left: 10px; white-space: normal; vertical-align: top; }
+.releve:has(th:nth-child(6)) th:first-child { padding-left: 0; }
+.releve:has(th:nth-child(6)) thead th { font-size: .875rem; vertical-align: bottom; }
+.releve:has(th:nth-child(6)) td small { display: block; margin: 0; white-space: nowrap; }
+/* sur un écran large, le nom d'un candidat tient quand même sur une ligne */
+@media (min-width: 948px) { .releve:has(th:nth-child(6)) tbody th { white-space: nowrap; } }
+/* valeurs de « Où en est-on ? » : les scores à l'encre, la taille des sondages en gris */
+#valeurs td { color: var(--encre); }
+#valeurs tr:last-child td { color: var(--gris); }
 
-/* Méthode */
-details + details { border-top: 1px solid var(--filet); }
+/* Rubriques à déplier : la méthode, et le tableau des valeurs */
+details + details, #tableau { border-top: 1px solid var(--filet); }
 details:first-child summary { padding-top: 0; }
 summary { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; font-size: 1.5rem; line-height: 1; font-weight: 300; }
 details[open] summary::after { content: "–"; }
-summary h2 { font-size: 1.25rem; }
 details > div { max-width: 44rem; padding-bottom: 16px; }
+details > .defile { max-width: none; }
 details p > strong { display: block; }
 details ul { padding-left: 20px; }
 details li { margin-bottom: 8px; }
+#tableau { margin-top: 40px; }
 
 /* Téléphone */
 @media (max-width: 700px) {
@@ -130,11 +173,12 @@ details li { margin-bottom: 8px; }
   [role=tablist] { gap: 12px; justify-content: space-between; margin-top: 28px; }
   [role=tab] { font-size: clamp(.75rem, 3.7vw, 1rem); }
   [role=tabpanel] { padding-top: 24px; }
+  .lecture { margin-top: 40px; }
   .choix { grid-template-columns: 1fr; gap: 18px; }
-  #mouvements { font-size: .875rem; }
-  #mouvements :is(th, td) { padding-left: 10px; vertical-align: top; }
-  #mouvements thead th { font-size: .8125rem; vertical-align: bottom; }
-  #mouvements th { white-space: normal; }
-  #mouvements small { display: block; margin: 0; font-size: .75rem; }
+  .releve { font-size: .875rem; }
+  .releve :is(th, td) { padding-left: 10px; vertical-align: top; }
+  .releve thead th { font-size: .8125rem; vertical-align: bottom; }
+  .releve th { white-space: normal; }
+  .releve small { display: block; margin: 0; font-size: .75rem; }
   #graphique { height: 360px; }
 }
