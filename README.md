@@ -342,9 +342,9 @@ Comparer deux sondages qui ne proposent pas la même liste, c'est comparer les r
 
 Les calculs qui suivent portent sur les vrais sondages, tels que le site les affiche le 25 décembre 2026.
 
-![Le même graphique que plus haut, un institut mis en avant : ses cinq scores sont écrits avec leur fourchette, et la plupart des autres points sont gris.](illustrations/site-institut.png)
+![Le même graphique que plus haut, un institut mis en avant : ses cinq scores sont écrits avec leur fourchette, et tous les autres points sont gris.](illustrations/site-institut.png)
 
-*Le sondage le plus récent mis en avant : ses scores s'écrivent, et ceux des autres instituts passent en gris, sauf s'ils s'écartent des siens au-delà de la marge d'erreur.*
+*Le sondage le plus récent mis en avant : ses scores s'écrivent, et ceux des autres instituts passent en gris.*
 
 **Un score.** Toluna Harris Interactive, enquête terminée le 17 décembre, 2 059 inscrits interrogés : Marine Le Pen obtient 31 %.
 
@@ -509,7 +509,7 @@ Le site est fait de fichiers statiques, publiés tels quels par GitHub Pages. Po
 | Fichier | Rôle |
 |---|---|
 | `index.html` | tous les textes de la page |
-| `script.js` | lecture des sondages, calculs, tableaux et graphiques |
+| `script.js` | lecture des sondages, calculs, tableau et graphiques |
 | `style.css` | mise en page |
 | `lib/` | Plotly, qui trace les graphiques, et la police Open Sans |
 | `sondages.csv` | copie de secours des données, lue quand la source en ligne ne répond pas |

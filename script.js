@@ -151,10 +151,6 @@ function calculer(fichier) {
 
 // Le score d'un candidat dans un sondage de « Où en est-on ? » (rien s'il n'y est pas testé)
 const ligne = (terrain, candidat) => terrain.scores.find(l => l.candidat === candidat);
-// Entre deux instituts, les échantillons sont indépendants : la marge de l'écart entre deux scores est la
-// racine de la somme des carrés de leurs marges
-const margeEntre = (a, b) => Math.hypot(a.marge, b.marge);
-const differe = (a, b) => Boolean(a && b) && Math.abs(a.score - b.score) > margeEntre(a, b);
 
 // Hasard reproductible (mulberry32) et loi normale : la page affiche les mêmes places à chaque visite
 function hasard(graine) {
@@ -188,7 +184,7 @@ function places(terrain) {
   }));
 }
 
-// Textes et tableaux --------------------------------------------------------------
+// Textes et tableau ---------------------------------------------------------------
 
 const $ = id => document.getElementById(id);
 function el(nom, proprietes, ...contenu) {
@@ -230,13 +226,19 @@ function afficherTextes({ fichier, sondages, retenus, instituts, photo, terrains
   // l'exemple de « Lire un trait, pas à pas » : le premier candidat du graphique dans le sondage le plus récent
   const recent = terrains[0], exemple = photo.map(c => ligne(recent, c.candidat)).find(Boolean);
   const [bas95, haut95] = fourchette(exemple), [bas50, haut50] = fourchette(exemple, MOITIE);
+  const proportion = pourcent => (pourcent / 100).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
+  const marge = Math.round(10 * exemple.marge) / 10;
 
   const valeurs = {
     dates: `du ${jjmm(dernier(terrains).date)} au ${jjmm(recent.date)}`,
     jours_photo: pluriel(jour(recent.date) - jour(dernier(terrains).date), "jour"),
     ex_candidat: exemple.candidat, ex_institut: recent.institut, ex_date: jjmm(recent.date),
-    ex_score: nombre(exemple.score), ex_echantillon: nombre(recent.echantillon),
-    ex_bas95: bas95, ex_haut95: haut95, ex_bas50: bas50, ex_haut50: haut50,
+    ex_score: nombre(exemple.score), ex_bas95: bas95, ex_haut95: haut95, ex_bas50: bas50, ex_haut50: haut50,
+    // pour les explications mathématiques : le score et son complément en proportions (« 0,31 » et « 0,69 »), le
+    // nombre estimé de suffrages exprimés, à la dizaine, et la marge en proportion (« 0,024 ») puis en points
+    ex_f: proportion(exemple.score), ex_1f: proportion(100 - exemple.score),
+    ex_n: nombre(10 * Math.round(PART_EXPRIMES * recent.echantillon / 10)),
+    ex_m: proportion(exemple.marge), ex_marge: `${nombre(marge, 1)} point${marge < 2 ? "" : "s"}`,
     sondages: total, sondages_retenus: gardes, sondages_ecartes: total - gardes,
     lignes: fichier.length, sondages_fichier: distincts(fichier, l => l.notice), debut: jjmmaaaa(sondages[0].date),
     lignes_tour1: sondages.length, part_tour1: part(sondages.length),
@@ -256,26 +258,42 @@ function afficherTextes({ fichier, sondages, retenus, instituts, photo, terrains
   for (const point of $("ou").querySelectorAll(".cle .point")) point.setAttribute("d", FORMES[forme]);
 }
 
-// En-têtes d'un tableau à une colonne par institut : son nom, puis une précision en petit
-const enTete = (...colonnes) => el("thead", {}, el("tr", {}, el("th", {}, "Candidat"), ...colonnes.map(c => el("th", {}, ...c))));
+// Schémas des explications mathématiques de « Lire un trait, pas à pas » : des échantillons simulés autour du
+// score réel p, placé au milieu (x = 120). Leurs textes sont dans index.html. Les deux graines ont été choisies
+// pour que les tirages tombent juste : un tas de points en cloche, et un seul intervalle sur vingt qui manque p.
+const GRAINES_SCHEMAS = [34896, 115];
+function dessinerSchemas() {
+  const [aleaNuage, aleaIntervalles] = GRAINES_SCHEMAS.map(hasard), arrondi = x => Math.round(10 * x) / 10;
+  const disque = (x, y, r) => `M${arrondi(x - r)} ${arrondi(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
-// « Où en est-on ? » en chiffres : chaque score, sa fourchette 19 fois sur 20, et la taille de chaque sondage
-function afficherValeurs({ photo, terrains }) {
-  $("valeurs").replaceChildren(
-    enTete(...terrains.map(t => {
-      // la marque de l'institut ne quitte pas le premier mot de son nom quand celui-ci passe à la ligne
-      const [debut, fin] = nomCourt(t.institut), espace = (debut + " ").indexOf(" ");
-      return [el("span", { className: "soude" }, marque(t.institut), debut.slice(0, espace)), debut.slice(espace), fin, " ", el("small", {}, jjmm(t.date))];
-    })),
-    el("tbody", {},
-      ...photo.map(c => el("tr", {}, el("th", { scope: "row" }, c.candidat), ...terrains.map(t => {
-        const l = ligne(t, c.candidat);
-        return l ? el("td", {}, ...aligner(l.score), el("small", {}, fourchette(l).join(" à "))) : el("td", {}, "–");
-      }))),
-      el("tr", {}, el("th", { scope: "row" }, "Inscrits interrogés"), ...terrains.map(t => el("td", {}, nombre(t.echantillon)))))
-  );
+  // 1. Cinquante échantillons, un point chacun, empilés par colonnes de 7 px
+  const piles = new Map();
+  $("nuage").setAttribute("d", Array.from({ length: 50 }, () => {
+    const colonne = Math.round(40 * normale(aleaNuage) / 7), rang = piles.get(colonne) || 0;
+    piles.set(colonne, rang + 1);
+    return disque(120 + 7 * colonne, 41 - 6 * rang, 2.5);
+  }).join(""));
+
+  // 2. Vingt échantillons et leur intervalle à 95 %, long de 1,96 écart-type de chaque côté ; à part, celui qui manque p
+  const tirages = Array.from({ length: 20 }, (_, i) => ({ z: normale(aleaIntervalles), y: 20 + 4.6 * i }));
+  for (const [id, manque] of [["dedans", false], ["dehors", true]]) {
+    const [lignes, points] = $(id).children, siens = tirages.filter(t => (Math.abs(t.z) > 1.96) === manque);
+    lignes.setAttribute("d", siens.map(t => `M${arrondi(120 + 22 * (t.z - 1.96))} ${arrondi(t.y)}h${arrondi(44 * 1.96)}`).join(""));
+    points.setAttribute("d", siens.map(t => disque(120 + 22 * t.z, t.y, 2)).join(""));
+  }
+
+  // 3. La loi normale : 1,96 écart-type mène du milieu au bout du trait fin (x = 24 et 216), 0,67 au bout du trait épais
+  const cloche = x => arrondi(84 - 58 * Math.exp(-(((x - 120) * 1.96 / 96) ** 2) / 2));
+  const courbe = (debut, fin) => { // de trois pixels en trois pixels
+    const pas = Array.from({ length: Math.ceil((fin - debut) / 3) }, (_, i) => debut + 3 * i);
+    return [...pas, fin].map(x => `${x} ${cloche(x)}`).join("L");
+  };
+  $("cloche").setAttribute("d", "M" + courbe(0, 240));
+  $("aire95").setAttribute("d", `M24 84L${courbe(24, 216)}L216 84z`);
+  $("aire50").setAttribute("d", `M87 84L${courbe(87, 153)}L153 84z`);
 }
 
+// « Qui bouge vraiment ? » : une ligne par candidat, une colonne par institut
 function afficherMouvements({ instituts, mouvements }) {
   // « +13,5 ± 2,4 », en gras si l'écart dépasse la marge d'erreur, gris sinon
   const cellule = m => {
@@ -288,27 +306,23 @@ function afficherMouvements({ instituts, mouvements }) {
     .sort((a, b) => moyenne(b.map(m => m.ecart)) - moyenne(a.map(m => m.ecart)));
 
   $("mouvements").replaceChildren(
-    enTete(...colonnes.map(c => [...nomCourt(c.institut), " ", el("small", {}, `${jjmm(c.debut)} → ${jjmm(c.fin)}`)])),
+    // en tête de colonne, le nom de l'institut, puis ses deux dates en petit
+    el("thead", {}, el("tr", {}, el("th", {}, "Candidat"),
+      ...colonnes.map(c => el("th", {}, ...nomCourt(c.institut), " ", el("small", {}, `${jjmm(c.debut)} → ${jjmm(c.fin)}`))))),
     el("tbody", {}, ...lignes.map(ligne => el("tr", {}, el("th", { scope: "row" }, ligne[0].candidat),
       ...colonnes.map(c => cellule(ligne.find(m => m.institut === c.institut))))))
   );
 }
 
-// La phrase qui accompagne « Où en est-on ? » quand un institut est mis en avant : son sondage, les places qu'il
-// permet d'attribuer, et le nombre de scores des autres instituts qui s'écartent des siens
-function phrase({ photo, terrains }, reference) {
+// La phrase qui accompagne « Où en est-on ? » quand un institut est mis en avant : son sondage et les places qu'il
+// permet d'attribuer
+function phrase({ photo }, reference) {
   const siens = photo.map(c => ligne(reference, c.candidat)).filter(Boolean).sort((a, b) => b.score - a.score);
   const rang = l => place(places(reference).get(l.candidat));
   const classement = groupes(siens, rang).map(g => `${enumerer(g.map(l => nomDeFamille(l.candidat)))}, ${rang(g[0])}`);
-  const autres = terrains.filter(t => t !== reference).flatMap(t => siens.map(l => [l, ligne(t, l.candidat)])).filter(([, autre]) => autre);
-  const ecarts = autres.filter(([l, autre]) => differe(l, autre)).length;
   return [
     el("strong", {}, `${reference.institut}, ${jjmm(reference.date)}, ${nombre(reference.echantillon)} inscrits interrogés. `),
-    `D'après ce sondage seul, parmi les ${reference.scores.length} candidats testés\u00a0: ${classement.join("\u00a0; ")}.`, el("br"),
-    el("span", { className: "gris" }, "Chez les autres instituts, " + (
-      ecarts > 1 ? `restent en couleur les ${ecarts} scores sur ${autres.length} qui s'écartent des siens au-delà de la marge d'erreur.`
-      : ecarts ? `reste en couleur le seul score sur ${autres.length} qui s'écarte du sien au-delà de la marge d'erreur.`
-      : `aucun des ${autres.length} scores ne s'écarte des siens au-delà de la marge d'erreur.`))
+    `D'après ce sondage seul, parmi les ${reference.scores.length} candidats testés\u00a0: ${classement.join("\u00a0; ")}.`
   ];
 }
 
@@ -343,26 +357,20 @@ function traits(points, color, part, width, opacity) {
   };
 }
 
-// Bulle d'un point : le score, son sondage, ses deux fourchettes et, s'il y a lieu, l'écart avec l'institut mis
-// en avant. Des lignes courtes : sur un téléphone, une bulle plus large que le graphique serait coupée.
-function bulle(l, terrain, reference) {
-  const autre = reference && reference !== terrain && ligne(reference, l.candidat);
-  const ecart = autre && l.score - autre.score;
+// Bulle d'un point : le score, son sondage et ses deux fourchettes. Des lignes courtes : sur un téléphone, une
+// bulle plus large que le graphique serait coupée.
+function bulle(l, terrain) {
   return [
     `<b>${l.candidat}\u00a0: ${nombre(l.score)}\u00a0%</b>`,
     `Sondage ${terrain.institut} du ${jjmm(terrain.date)}`,
     `19 fois sur 20\u00a0: entre ${fourchette(l).join(" et ")}\u00a0%`,
     `Une fois sur deux\u00a0: entre ${fourchette(l, MOITIE).join(" et ")}\u00a0%`,
-    `${nombre(terrain.echantillon)} inscrits interrogés`,
-    ...(autre ? [
-      `Écart avec ${reference.institut}\u00a0:`,
-      `${signe(ecart)}${pluriel(ecart, "point")}, ${differe(l, autre) ? "<b>au-delà de la marge</b>" : "dans la marge"} (± ${nombre(margeEntre(l, autre), 1)})`
-    ] : [])
+    `${nombre(terrain.echantillon)} inscrits interrogés`
   ].join("<br>");
 }
 
 // « Où en est-on ? ». reference : le sondage de l'institut mis en avant, s'il y en a un. Ses scores s'écrivent ;
-// ceux des autres instituts passent en gris, sauf s'ils s'écartent des siens au-delà de la marge.
+// ceux des autres instituts passent en gris.
 function dessinerPhoto({ photo, terrains }, reference) {
   const zone = $("photo"), serre = zone.offsetWidth < 520;
   // dans la ligne d'un candidat, un cran par sondage, du plus récent au plus ancien, et deux crans vides entre deux candidats
@@ -370,12 +378,12 @@ function dessinerPhoto({ photo, terrains }, reference) {
     const k = terrains.findIndex(t => t.institut === l.institut);
     return {
       l, terrain: terrains[k], y: i + 1 + (k - (terrains.length - 1) / 2) / (terrains.length + 2),
-      etat: !reference ? "normal" : terrains[k] === reference ? "choisi" : differe(l, ligne(reference, l.candidat)) ? "different" : "efface"
+      etat: !reference ? "normal" : terrains[k] === reference ? "choisi" : "efface"
     };
   }));
 
   // les points effacés d'abord, pour que les autres restent au-dessus ; pour chaque sondage, le trait fin, le trait épais, puis les points
-  const traces = ["efface", "normal", "different", "choisi"].flatMap(etat => terrains.flatMap(terrain => {
+  const traces = ["efface", "normal", "choisi"].flatMap(etat => terrains.flatMap(terrain => {
     const siens = points.filter(p => p.etat === etat && p.terrain === terrain);
     if (!siens.length) return [];
     const [teinte, symbol] = style(terrain.institut), color = etat === "efface" ? EFFACE : teinte;
@@ -383,7 +391,7 @@ function dessinerPhoto({ photo, terrains }, reference) {
       x: siens.map(p => p.l.score), y: siens.map(p => p.y), type: "scatter", mode: "markers", name: terrain.institut,
       marker: { color, symbol, size: etat === "choisi" ? 11 : 9, line: { color: "white", width: 1 } },
       // la bulle garde la couleur de l'institut, même quand son point est passé en gris
-      text: siens.map(p => bulle(p.l, terrain, reference)), hovertemplate: "%{text}<extra></extra>",
+      text: siens.map(p => bulle(p.l, terrain)), hovertemplate: "%{text}<extra></extra>",
       hoverlabel: { bgcolor: teinte, align: "left" }
     }];
   }));
@@ -410,7 +418,44 @@ function dessinerPhoto({ photo, terrains }, reference) {
   }, REGLAGES);
 }
 
-function dessinerEvolution({ sondages }) {
+// Mois abrégés, pour l'axe du temps d'« Évolution »
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+// Une couleur d'institut assombrie jusqu'à se lire en texte sur fond blanc (contraste d'au moins 4,5, le seuil
+// d'usage) : telles quelles, les plus claires se liraient mal
+function foncer(couleur) {
+  let rvb = [1, 3, 5].map(i => parseInt(couleur.slice(i, i + 2), 16));
+  const clarte = () => rvb.map(c => c / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    .reduce((somme, c, i) => somme + [0.2126, 0.7152, 0.0722][i] * c, 0);
+  while (1.05 / (clarte() + 0.05) < 4.5) rvb = rvb.map(c => 0.95 * c);
+  return `rgb(${rvb.map(Math.round).join(",")})`;
+}
+// Largeur en pixels d'un texte gras, mesurée dans la police de la page
+const toile = document.createElement("canvas").getContext("2d");
+function largeurTexte(texte, taille) {
+  toile.font = `bold ${taille}px "Open Sans", sans-serif`;
+  return toile.measureText(texte).width;
+}
+
+// Écarte des étiquettes qui se chevaucheraient. hauteurs : leurs places voulues, en pixels. Rend leurs places, dans
+// le même ordre, distantes d'au moins « ecart » et comprises entre « haut » et « bas ».
+function ecarter(hauteurs, ecart, haut, bas) {
+  const ordre = hauteurs.map((h, i) => i).sort((a, b) => hauteurs[a] - hauteurs[b]), y = ordre.map(i => hauteurs[i]);
+  for (let tour = 0; tour < 100; tour++) { // deux voisines trop proches s'éloignent chacune de la moitié de ce qui manque
+    for (let i = 1; i < y.length; i++) {
+      const manque = ecart - (y[i] - y[i - 1]);
+      if (manque > 0) [y[i - 1], y[i]] = [y[i - 1] - manque / 2, y[i] + manque / 2];
+    }
+  }
+  y[0] = Math.max(y[0], haut);
+  for (let i = 1; i < y.length; i++) y[i] = Math.max(y[i], y[i - 1] + ecart);
+  y[y.length - 1] = Math.min(dernier(y), bas);
+  for (let i = y.length - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] - ecart);
+  return hauteurs.map((h, i) => y[ordre.indexOf(i)]);
+}
+
+// « Évolution » : le score d'un candidat, une ligne par institut choisi. La marge à 95 % est en bande ; au bout de
+// chaque ligne, la marque de l'institut, puis à droite son nom et la fourchette de son dernier sondage.
+function dessinerEvolution({ sondages, instituts }) {
   const zone = $("graphique"), candidat = $("candidat").value, constante = $("constante").checked;
   const choisis = [...$("instituts").querySelectorAll(":checked")].map(c => c.value);
   const series = choisis
@@ -420,38 +465,102 @@ function dessinerEvolution({ sondages }) {
 
   Plotly.purge(zone);
   zone.textContent = series.length ? "" : "Aucun sondage à afficher\u00a0: choisissez un autre institut ou décochez la case.";
+  // sous le graphique, les instituts cochés dont aucune ligne n'a pu être tracée
+  $("absents").textContent = series.length && absents.length ? `Aucun sondage retenu chez ${enumerer(absents)}.` : "";
   if (!series.length) return;
 
-  // les tunnels d'abord, pour que les courbes restent au-dessus
-  const tunnels = series.map(({ institut, s }) => {
+  // les bandes d'abord, pour que les lignes restent au-dessus
+  const bandes = series.map(({ institut, s }) => {
     const contour = [...s, ...[...s].reverse()]; // bord bas à l'aller, bord haut au retour
     const [r, v, b] = [1, 3, 5].map(i => parseInt(style(institut)[0].slice(i, i + 2), 16));
     return {
       x: contour.map(l => l.date),
       y: contour.map((l, i) => i < s.length ? Math.max(l.score - l.marge, 0) : l.score + l.marge),
-      type: "scatter", mode: "lines", fill: "toself", fillcolor: `rgba(${r},${v},${b},0.12)`, line: { width: 0 },
+      type: "scatter", mode: "lines", fill: "toself", fillcolor: `rgba(${r},${v},${b},0.16)`, line: { width: 0 },
       hoveron: "points", hoverinfo: "skip"
     };
   });
-  const courbes = series.map(({ institut, s }) => {
-    const [color, symbol] = style(institut);
+  const lignes = series.map(({ institut, s }) => {
+    const [color, symbol] = style(institut), ultime = l => l === dernier(s);
     return {
       x: s.map(l => l.date), y: s.map(l => l.score), type: "scatter", mode: "lines+markers",
-      name: institut, line: { color, width: 2 },
-      marker: { color, symbol, size: 11, line: { color: "white", width: 1 } },
-      // un seul sondage : pas de tunnel possible, on trace la marge en barre verticale
+      name: institut, line: { color, width: 2.5 },
+      // un petit point par sondage ; le dernier porte la marque de l'institut
+      marker: {
+        color, opacity: 1, symbol: s.map(l => ultime(l) ? symbol : "circle"), size: s.map(l => ultime(l) ? 10 : 5),
+        line: { color: "white", width: s.map(l => ultime(l) ? 1 : 0) }
+      },
+      // un seul sondage : pas de bande possible, on trace la marge en barre verticale
       error_y: { array: s.map(l => l.marge), visible: s.length === 1, color, thickness: 1, width: 0 },
       customdata: s.map(l => l.marge), text: s.map(l => l.echantillon),
       hovertemplate: "<b>%{y:~g} % ± %{customdata:.1f}</b><br>%{x|%d/%m/%Y}<br>%{text:,} inscrits interrogés<extra>%{fullData.name}</extra>"
     };
   });
 
-  // même période pour tous les candidats : du premier au dernier sondage, avec quatre jours de part et d'autre
-  const bornes = [jour(sondages[0].date) - 4, jour(dernier(sondages).date) + 4].map(j => new Date(j * 864e5).toISOString().slice(0, 10));
-  Plotly.newPlot(zone, [...tunnels, ...courbes], miseEnPage(
-    { range: bornes, showgrid: false, ...(absents.length && { title: "Aucun sondage retenu chez " + absents.join(", ") }) },
-    { ticksuffix: " %", rangemode: "nonnegative" }
-  ), REGLAGES);
+  // même période pour tous les candidats : du premier au dernier sondage, avec quatre jours de part et d'autre ;
+  // un repère au premier de chaque mois
+  const iso = date => date.toISOString().slice(0, 10);
+  const [debut, fin] = [jour(sondages[0].date) - 4, jour(dernier(sondages).date) + 4].map(j => new Date(j * 864e5));
+  const mois = [];
+  for (let d = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth(), 1)); d <= fin; d.setUTCMonth(d.getUTCMonth() + 1)) {
+    if (d >= debut) mois.push(new Date(d));
+  }
+
+  // échelle verticale serrée sur les bandes du candidat, et marges fixes : on sait ainsi combien de pixels vaut un point de score
+  const tous = series.flatMap(({ s }) => s);
+  const bas = Math.min(...tous.map(l => l.score - l.marge)), haut = Math.max(...tous.map(l => l.score + l.marge));
+  const jeu = Math.max(0.08 * (haut - bas), 0.5), echelle = [Math.max(bas - jeu, 0), haut + jeu];
+  const serre = zone.offsetWidth < 520, taille = serre ? 12 : 13;
+  const margin = { l: 0, r: 0, t: 16, b: 36 };
+  const hauteur = zone.offsetHeight - margin.t - margin.b, pixels = hauteur / (echelle[1] - echelle[0]);
+  // peu de lignes horizontales : de deux à cinq, trois si possible. Chacune a sa valeur écrite au-dessus d'elle, à
+  // gauche, ce qui demande 20 pixels sous le haut du graphique.
+  const lignesAuPas = pas => {
+    const valeurs = [];
+    for (let k = Math.ceil(echelle[0] / pas - 1e-9); k * pas <= echelle[1] - 20 / pixels; k++) valeurs.push(Math.round(10 * k * pas) / 10 + 0); // + 0 : jamais de « -0 »
+    return valeurs;
+  };
+  const reperes = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].map(lignesAuPas).filter(v => v.length >= 2 && v.length <= 5)
+    .sort((a, b) => Math.abs(a.length - 3) - Math.abs(b.length - 3) || a.length - b.length)[0];
+
+  // à droite, le nom de chaque institut et la fourchette de son dernier sondage, écartés les uns des autres s'il le faut ;
+  // un pointillé mène du bout de la ligne à son étiquette
+  const nom = institut => serre ? nomCourt(institut)[0] : institut;
+  const etiquettes = series.map(({ institut, s }) => ({
+    institut, l: dernier(s), nom: nom(institut), fourchette: fourchette(dernier(s)).join("\u00a0% – ") + "\u00a0%"
+  }));
+  // leur colonne garde la même largeur quels que soient les instituts cochés, celle du plus long nom ou de la plus
+  // longue fourchette : le tracé ne change pas de largeur quand on coche une case
+  margin.r = Math.ceil(Math.max(...[...instituts.map(nom), "88,5\u00a0% – 88,5\u00a0%"].map(texte => largeurTexte(texte, taille)))) + 18;
+  const places = ecarter(etiquettes.map(e => (echelle[1] - e.l.score) * pixels), 2.6 * taille + 6, 1.3 * taille, hauteur - 1.3 * taille)
+    .map(y => echelle[1] - y / pixels);
+
+  Plotly.newPlot(zone, [...bandes, ...lignes], {
+    ...miseEnPage(
+      {
+        range: [debut, fin].map(iso), fixedrange: true, automargin: false, showgrid: false, showline: true, linecolor: ENCRE,
+        ticks: "outside", ticklen: 5, tickcolor: ENCRE, tickfont: { color: ENCRE },
+        tickvals: mois.map(iso), ticktext: mois.map(d => MOIS[d.getUTCMonth()])
+      },
+      { range: echelle, fixedrange: true, automargin: false, tickvals: reperes, showticklabels: false }
+    ),
+    margin,
+    annotations: [
+      ...reperes.map(v => ({
+        xref: "paper", x: 0, xanchor: "left", y: v, yanchor: "bottom", showarrow: false,
+        text: `${nombre(v)}\u00a0%`, font: { size: 12, color: GRIS }
+      })),
+      ...etiquettes.map((e, k) => ({
+        xref: "paper", x: 1, xanchor: "left", xshift: 10, y: places[k], yanchor: "middle", align: "left", showarrow: false,
+        text: `<b>${e.nom}<br>${e.fourchette}</b>`, font: { size: taille, color: foncer(style(e.institut)[0]) }
+      }))
+    ],
+    shapes: etiquettes.map((e, k) => ({
+      type: "line", layer: "below", x0: e.l.date, y0: e.l.score, x1: iso(fin), y1: places[k],
+      line: { color: style(e.institut)[0], width: 1, dash: "dot" }
+    })),
+    width: zone.offsetWidth, height: zone.offsetHeight
+  }, REGLAGES);
 }
 
 // La marque d'un institut : sa forme, dans sa couleur. plus : précédée du « + » qui la remplace dans une case décochée.
@@ -545,14 +654,15 @@ charger().then(async donnees => {
   $("panne").hidden = Boolean(donnees);
   if (!donnees) return;
   afficherTextes(donnees);
-  afficherValeurs(donnees);
+  dessinerSchemas();
   afficherMouvements(donnees);
   const dessinerPremier = preparerPhoto(donnees);
   preparerEvolution(donnees);
 
   await Promise.all([plotly, police]);
   suivre($("photo"), dessinerPremier, dessinerPremier);
-  suivre($("graphique"), () => dessinerEvolution(donnees));
+  const dessinerSecond = () => dessinerEvolution(donnees);
+  suivre($("graphique"), dessinerSecond, dessinerSecond);
 });
 
 // Journal des visites : GitHub n'en tient pas, GoatCounter les compte sans cookie.

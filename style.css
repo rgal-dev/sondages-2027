@@ -58,6 +58,10 @@ footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--filet)
 /* Graphiques ; la hauteur du premier est ajustée au nombre de sondages, la couleur du second est celle de son message */
 #photo { height: 576px; }
 #graphique { height: 420px; margin-top: 12px; color: var(--gris); }
+/* sous le second, les instituts cochés sans sondage : la ligne reste dans la page même vide, pour être annoncée
+   par un lecteur d'écran quand elle se remplit */
+#absents { margin: 0; font-size: .8125rem; color: var(--gris); }
+#absents:not(:empty) { margin-top: 8px; }
 
 /* Instituts à choisir : des puces dans « Où en est-on ? », des cases à cocher dans Évolution. La marque de
    l'institut y tient lieu de légende. */
@@ -83,10 +87,10 @@ fieldset svg { flex: none; width: 14px; height: 14px; }
 .phrase { margin: 0; font-size: .9375rem; }
 .phrase:empty { display: none; }
 #phrase { order: 1; }
-/* sur un écran large, la phrase remplace l'invitation à droite de la clé, à une place haute de cinq lignes */
+/* sur un écran large, la phrase remplace l'invitation à droite de la clé, à une place haute de quatre lignes */
 @media (min-width: 948px) {
   .repere { grid-template-columns: 282px minmax(0, 1fr); align-items: start; }
-  .phrase { grid-area: 1 / 2; min-height: 8em; }
+  .phrase { grid-area: 1 / 2; min-height: 6.4em; }
   .avant #invite { display: none; }
   #photo { grid-column: 1 / -1; }
 }
@@ -94,7 +98,7 @@ fieldset svg { flex: none; width: 14px; height: 14px; }
 /* Dessins qui expliquent un trait, dans la couleur de l'institut pris en exemple */
 .cle { display: block; width: 100%; max-width: 282px; font-size: 12px; fill: var(--gris); }
 .cle path { stroke: var(--exemple, var(--gris)); }
-.cle .fin { stroke-width: 1.5; }
+.cle .fin { fill: none; stroke-width: 1.5; }
 .cle .epais { stroke-width: 6; opacity: .45; }
 .cle .point { fill: var(--exemple, var(--gris)); stroke: #fff; }
 .cle .mesure { fill: none; stroke: var(--gris); }
@@ -103,6 +107,19 @@ fieldset svg { flex: none; width: 14px; height: 14px; }
 .lecture .notes { margin-top: 24px; }
 .lecture .cle { max-width: 240px; margin-bottom: 8px; }
 .lecture .notes + p { margin-top: 24px; font-size: .875rem; }
+/* Sous la phrase de chaque étape, son explication mathématique, à déplier : le « + » passe devant le texte */
+.maths { margin-top: 10px; }
+.maths summary { justify-content: flex-start; gap: 7px; padding: 0; font-size: .875rem; }
+.maths summary::after { order: -1; width: .6em; font-size: 1.125rem; font-weight: 400; text-align: center; }
+.maths > div { display: grid; gap: 10px; padding: 12px 0 0; }
+.maths b { font-weight: 600; color: var(--encre); }
+.maths .cle { margin: 4px 0 0; }
+.soude { white-space: nowrap; } /* une formule ne se coupe pas en fin de ligne */
+/* schémas de ces explications : des échantillons simulés, l'intervalle qui manque le score réel, la loi normale */
+.cle .nuage, .cle .aire { fill: var(--exemple, var(--gris)); stroke: none; }
+.cle .aire { opacity: .18; }
+.cle .manque .fin { stroke: var(--encre); }
+.cle .manque .nuage { fill: var(--encre); }
 
 /* Évolution : réglages */
 .choix { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px 24px; }
@@ -127,7 +144,7 @@ option { font: 1rem "Open Sans", system-ui, sans-serif; }
 /* un « + » remplace la marque d'un institut tant que sa case n'est pas cochée */
 #instituts input:not(:checked) + svg .marque, #instituts input:checked + svg .plus { display: none; }
 
-/* Tableaux de chiffres, une colonne par institut : « Qui bouge vraiment ? » et les valeurs de « Où en est-on ? » */
+/* Tableau de chiffres, une colonne par institut : « Qui bouge vraiment ? » */
 small { font-size: .8125rem; font-weight: 400; color: var(--gris); }
 td small { margin-left: 6px; }
 i { visibility: hidden; } /* décimale absente, réservée pour l'alignement */
@@ -139,8 +156,6 @@ i { visibility: hidden; } /* décimale absente, réservée pour l'alignement */
 .releve th:first-child { position: sticky; left: 0; padding-left: 0; background: #fff; font-weight: 400; text-align: left; }
 .releve td { color: var(--gris); }
 .releve strong { font-weight: 700; color: var(--encre); }
-.releve svg { width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
-.soude { white-space: nowrap; } /* la marque d'un institut et le premier mot de son nom */
 /* au-delà de quatre instituts, la précision passe sous le chiffre pour que tout tienne en largeur */
 .releve:has(th:nth-child(6)) :is(th, td) { padding-left: 10px; white-space: normal; vertical-align: top; }
 .releve:has(th:nth-child(6)) th:first-child { padding-left: 0; }
@@ -148,23 +163,18 @@ i { visibility: hidden; } /* décimale absente, réservée pour l'alignement */
 .releve:has(th:nth-child(6)) td small { display: block; margin: 0; white-space: nowrap; }
 /* sur un écran large, le nom d'un candidat tient quand même sur une ligne */
 @media (min-width: 948px) { .releve:has(th:nth-child(6)) tbody th { white-space: nowrap; } }
-/* valeurs de « Où en est-on ? » : les scores à l'encre, la taille des sondages en gris */
-#valeurs td { color: var(--encre); }
-#valeurs tr:last-child td { color: var(--gris); }
 
-/* Rubriques à déplier : la méthode, et le tableau des valeurs */
-details + details, #tableau { border-top: 1px solid var(--filet); }
+/* Rubriques à déplier de la méthode */
+details + details { border-top: 1px solid var(--filet); }
 details:first-child summary { padding-top: 0; }
 summary { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; font-size: 1.5rem; line-height: 1; font-weight: 300; }
 details[open] summary::after { content: "–"; }
 details > div { max-width: 44rem; padding-bottom: 16px; }
-details > .defile { max-width: none; }
 details p > strong { display: block; }
 details ul { padding-left: 20px; }
 details li { margin-bottom: 8px; }
-#tableau { margin-top: 40px; }
 
 /* Téléphone */
 @media (max-width: 700px) {
