@@ -14,7 +14,7 @@ const SOURCES = [
 ];
 
 // Journal des visites : code du site créé sur goatcounter.com (vide : aucun compteur)
-const COMPTEUR = "";
+const COMPTEUR = "rgal-dev";
 
 // Les scores sont en % des suffrages exprimés, mais le fichier ne donne que l'échantillon
 // d'inscrits. Part d'exprimés relevée dans 34 notices : de 58 à 78 %, médiane 68 %.
